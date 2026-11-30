@@ -4,8 +4,9 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-# Pretrained baseline model (Model A)
+# Pretrained baseline model (Model A) and optional local offline copy
 BASE_MODEL_ID = "facebook/mms-tts-khm"
+DEFAULT_BASELINE_MODEL_DIR = PROJECT_ROOT / "models" / "mms-tts-khm-baseline"
 
 # Default local directory for the fine-tuned model (Model B)
 DEFAULT_FINETUNED_MODEL_DIR = PROJECT_ROOT / "models" / "mms-tts-khm-finetuned"

@@ -9,6 +9,7 @@ services:
       - ./eval_outputs:/app/eval_outputs
       - hf_cache:/app/.cache/huggingface
     environment:
+      - BASELINE_MODEL_PATH=/app/models/mms-tts-khm-baseline
       - FINETUNED_MODEL_PATH=/app/models/mms-tts-khm-finetuned
     restart: unless-stopped
 

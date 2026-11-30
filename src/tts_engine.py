@@ -78,8 +78,9 @@ class KhmerTTSEngine:
         else:
             self.device = device
 
-        self.tokenizer = AutoTokenizer.from_pretrained(self.model_source)
-        self.model = VitsModel.from_pretrained(self.model_source).to(self.device)
+        local_only = is_valid_model_dir(self.model_source)
+        self.tokenizer = AutoTokenizer.from_pretrained(self.model_source, local_files_only=local_only)
+        self.model = VitsModel.from_pretrained(self.model_source, local_files_only=local_only).to(self.device)
         self.model.eval()
 
     @property

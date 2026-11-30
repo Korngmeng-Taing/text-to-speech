@@ -9,7 +9,12 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from src.config import BASE_MODEL_ID, DEFAULT_FINETUNED_MODEL_DIR, SAMPLE_KHMER_SENTENCES
+from src.config import (
+    BASE_MODEL_ID,
+    DEFAULT_BASELINE_MODEL_DIR,
+    DEFAULT_FINETUNED_MODEL_DIR,
+    SAMPLE_KHMER_SENTENCES,
+)
 from src.evaluate import aggregate_mos_scores
 from src.text_utils import clean_khmer_text, find_oov_characters
 from src.tts_engine import KhmerTTSEngine, is_valid_model_dir, waveform_to_wav_bytes
@@ -234,6 +239,8 @@ def main() -> None:
 
 def _render_synthesis_tab() -> None:
 
+    env_baseline = os.environ.get("BASELINE_MODEL_PATH", str(DEFAULT_BASELINE_MODEL_DIR))
+    model_a_source = env_baseline if is_valid_model_dir(env_baseline) else BASE_MODEL_ID
     default_finetuned = os.environ.get("FINETUNED_MODEL_PATH", str(DEFAULT_FINETUNED_MODEL_DIR))
 
     with st.sidebar:
@@ -316,7 +323,7 @@ def _render_synthesis_tab() -> None:
         }
 
         if mode == "Model A: Original Pretrained":
-            _render_result_card("Model A — Original Pretrained", BASE_MODEL_ID, input_text, params, "khmer_tts_model_a")
+            _render_result_card("Model A — Original Pretrained", model_a_source, input_text, params, "khmer_tts_model_a")
         elif mode == "Model B: Fine-Tuned":
             if not model_b_available:
                 st.error(
@@ -328,7 +335,7 @@ def _render_synthesis_tab() -> None:
         else:
             left, right = st.columns(2)
             with left:
-                _render_result_card("Model A — Original Pretrained", BASE_MODEL_ID, input_text, params, "khmer_tts_model_a")
+                _render_result_card("Model A — Original Pretrained", model_a_source, input_text, params, "khmer_tts_model_a")
             with right:
                 if not model_b_available:
                     st.subheader("Model B — Fine-Tuned")
