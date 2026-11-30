@@ -1,0 +1,16 @@
+services:
+  khmer-tts-app:
+    build: .
+    container_name: khmer-tts-streamlit
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./models:/app/models
+      - ./eval_outputs:/app/eval_outputs
+      - hf_cache:/app/.cache/huggingface
+    environment:
+      - FINETUNED_MODEL_PATH=/app/models/mms-tts-khm-finetuned
+    restart: unless-stopped
+
+volumes:
+  hf_cache:
