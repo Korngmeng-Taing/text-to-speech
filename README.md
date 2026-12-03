@@ -32,9 +32,104 @@ A complete end-to-end Khmer Text-to-Speech (TTS) project built around Meta's **`
 
 ---
 
-## Quickstart
+## Quickstart: Run on Your Laptop (No Training Required)
 
-### 1. Local Environment Setup
+You do **not** need to preprocess datasets or retrain the model on Google Colab to use this app on your laptop.
+
+### 1. Prerequisites
+Choose **one** of the two ways to run the app:
+- **Option A — Python (Recommended for laptops):** Git and Python **3.10 or 3.11+**
+- **Option B — Docker:** Git and [Docker Desktop](https://www.docker.com/products/docker-desktop/) (with Docker Compose)
+
+> **Note:** An internet connection is only needed the **first time** you use Model A (`facebook/mms-tts-khm`) if you don't already have a local copy in `models/mms-tts-khm-baseline/`. Once cached or placed locally, the app runs completely offline.
+
+### 2. Clone the Repository
+```bash
+git clone https://github.com/Korngmeng-Taing/text-to-speech.git
+cd text-to-speech
+```
+
+### 3. Model Files (No Colab Training Needed)
+Because model weights are large, the `models/` folder is excluded from Git:
+
+- **Model A (Original Pretrained — `facebook/mms-tts-khm`):** Works out of the box. If `models/mms-tts-khm-baseline/` is not present, the app automatically downloads and caches `facebook/mms-tts-khm` from Hugging Face on first use. (If a teammate shared `mms-tts-khm-baseline/`, place it at `models/mms-tts-khm-baseline/` for instant offline startup.)
+- **Model B (Fine-Tuned Model — Optional):** If you received the already fine-tuned checkpoint (e.g., from Google Drive or a teammate), extract it directly into `models/mms-tts-khm-finetuned/`:
+
+```text
+text-to-speech/
+└── models/
+    └── mms-tts-khm-finetuned/
+        ├── config.json
+        ├── model.safetensors        # (or pytorch_model.bin)
+        ├── tokenizer_config.json
+        ├── special_tokens_map.json
+        └── vocab.json
+```
+
+> **Tip:** Ensure `config.json` and `model.safetensors` sit directly inside `models/mms-tts-khm-finetuned/` (not nested in an extra subfolder). If Model B is hosted on Hugging Face, you can also paste its repo ID into the **Fine-tuned Model Path or HF Repo ID** box in the sidebar.
+
+### 4. Start the Web App
+
+#### Option A: Using Python (Local Virtual Environment)
+Only `requirements.txt` is needed to run the app (you do not need `requirements-dev.txt`).
+
+**Windows (PowerShell):**
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+streamlit run app.py
+```
+*(If PowerShell blocks script activation, run `.venv\Scripts\python.exe -m streamlit run app.py` directly.)*
+
+**macOS / Linux:**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Open your browser to **http://localhost:8501**.
+
+#### Option B: Using Docker (No Python Setup Needed)
+```bash
+docker compose up --build
+```
+Then open **http://localhost:8501**. The `./models` folder is volume-mounted into `/app/models`, so adding or updating `models/mms-tts-khm-finetuned` does not require rebuilding the image, and Hugging Face downloads persist in the `hf_cache` volume.
+
+### 5. Using the App & Python API
+1. In the **🔊 Synthesize & Compare** tab, pick **Model A: Original Pretrained**, **Model B: Fine-Tuned**, or **Compare Model A vs Model B** in the left sidebar.
+2. *(Optional)* Adjust **Speaking Rate**, **Voice Expressiveness (`noise_scale`)**, **Duration Variance**, punctuation stripping, sentence splitting (`។`), and **Random Seed**.
+3. Click a **Sample 1–4** button or enter Khmer text, then click **🔊 Generate Speech** to listen or download the 16 kHz `.wav` file.
+
+**Using directly in Python (without the web UI):**
+```python
+from src.config import BASE_MODEL_ID, DEFAULT_FINETUNED_MODEL_DIR
+from src.tts_engine import KhmerTTSEngine, is_valid_model_dir, save_wav
+
+model_source = (
+    DEFAULT_FINETUNED_MODEL_DIR
+    if is_valid_model_dir(DEFAULT_FINETUNED_MODEL_DIR)
+    else BASE_MODEL_ID
+)
+engine = KhmerTTSEngine(model_source)
+result = engine.synthesize("សួស្តីអ្នកទាំងអស់គ្នា។")
+save_wav(result.waveform, result.sampling_rate, "output.wav")
+```
+
+### 6. Troubleshooting
+- **"Model B is not available" / missing `config.json` or weights:** Confirm `models/mms-tts-khm-finetuned/config.json` and `model.safetensors` (or `pytorch_model.bin`) are directly inside that folder, or switch the sidebar to **Model A: Original Pretrained**.
+- **First generation takes ~10–30s:** The first run downloads/loads weights into memory; subsequent generations are cached and much faster.
+- **Out-of-vocabulary character warning:** Expand **Text Normalization Preview** in the UI to check for unsupported numbers, Latin letters, or symbols.
+
+---
+
+## Developer & Training Workflow (Optional)
+
+Only needed if you want to prepare data, fine-tune Model B from scratch on Google Colab, or run automated evaluation and tests.
+
+### 1. Local Dev Environment & Tests
 ```bash
 python -m venv .venv
 .venv\Scripts\activate
@@ -87,16 +182,3 @@ python -m src.evaluate \
   --score-mos eval_outputs/mos_listening_sheet.csv \
   --answer-key eval_outputs/mos_answer_key.json
 ```
-
-### 5. Run the Streamlit Web App
-
-**Locally:**
-```bash
-streamlit run app.py
-```
-
-**With Docker:**
-```bash
-docker compose up --build
-```
-Then open `http://localhost:8501`. The `./models` folder is volume-mounted into `/app/models`, so adding or updating `models/mms-tts-khm-finetuned` does not require rebuilding the image.
